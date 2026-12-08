@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Demo</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#1b1d2a; --muted:#7a7f93; --line:#e8eaf2;
+    --brand:#5b5bf0; --brand-2:#8b5cf6; --ok:#16a34a;
+    --radius:18px; --shadow:0 8px 24px rgba(30,32,60,.08);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0f1117;--card:#181b25;--ink:#f2f3f8;--muted:#9aa0b4;--line:#262a38;--shadow:0 8px 24px rgba(0,0,0,.4)}
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:110px}
+  header{padding:28px 16px 8px;max-width:960px;margin:auto}
+  header h1{font-size:1.6rem}
+  header p{color:var(--muted);margin-top:4px}
+  .grid{max-width:960px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;
+    opacity:0;transform:translateY(14px);animation:in .45s forwards}
+  @keyframes in{to{opacity:1;transform:none}}
+  .thumb{height:130px;display:grid;place-items:center;font-size:3.2rem}
+  .card .body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card h3{font-size:1rem}
+  .card .price{color:var(--muted);font-size:.92rem}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px}
+  .btn{border:0;cursor:pointer;font:inherit;font-weight:600;border-radius:12px;padding:10px 16px;color:#fff;
+    background:linear-gradient(135deg,var(--brand),var(--brand-2));transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(91,91,240,.35)}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.sm{padding:8px 14px}
+  .more{display:block;margin:20px auto;padding:12px 28px}
+
+  /* floating cart bar */
+  .bar{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);width:min(560px,calc(100% - 24px));
+    background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;
+    cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);z-index:20}
+  .bar.show{transform:translate(-50%,0)}
+  .bar b{font-weight:700}
+
+  /* bottom sheet */
+  .scrim{position:fixed;inset:0;background:rgba(10,12,24,.5);opacity:0;pointer-events:none;transition:opacity .3s;z-index:30}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:50%;bottom:0;width:min(560px,100%);max-height:88vh;background:var(--card);border-radius:24px 24px 0 0;
+    transform:translate(-50%,105%);transition:transform .4s cubic-bezier(.2,.9,.25,1);z-index:40;display:flex;flex-direction:column}
+  .sheet.show{transform:translate(-50%,0)}
+  .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:10px auto 0}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 0}
+  .x{background:none;border:0;font-size:1.4rem;cursor:pointer;color:var(--muted)}
+
+  /* steps */
+  .steps{display:flex;align-items:center;padding:14px 20px 10px}
+  .step{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem;font-weight:600}
+  .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:.8rem;transition:.3s}
+  .step.active{color:var(--ink)} .step.active .dot{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff}
+  .step.done .dot{background:var(--ok);color:#fff}
+  .line{flex:1;height:2px;background:var(--line);margin:0 8px;position:relative;overflow:hidden}
+  .line i{position:absolute;inset:0;background:var(--ok);transform:scaleX(0);transform-origin:left;transition:transform .4s}
+  .line.done i{transform:none}
+
+  .pane{display:none;padding:6px 20px 20px;overflow:auto}
+  .pane.show{display:block;animation:in .3s forwards}
+  .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .item .em{font-size:1.8rem;width:44px;text-align:center}
+  .item .info{flex:1} .item .info small{color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:10px}
+  .qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:1.1rem;cursor:pointer}
+  .total{display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;padding:14px 0}
+  .empty{text-align:center;color:var(--muted);padding:30px 0}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+  input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+  input:focus,textarea:focus{outline:2px solid var(--brand);border-color:transparent}
+  input.err{border-color:#ef4444}
+  .actions{display:flex;gap:10px;margin-top:16px} .actions .btn{flex:1}
+  .sum p{display:flex;justify-content:space-between;padding:6px 0;color:var(--muted)}
+  .sum p b{color:var(--ink)}
+
+  /* thank you */
+  .thanks{text-align:center;padding:24px 8px 8px}
+  .check{width:84px;height:84px;margin:0 auto 12px}
+  .check circle{fill:none;stroke:var(--ok);stroke-width:5;stroke-dasharray:240;stroke-dashoffset:240;animation:draw .6s .1s forwards}
+  .check path{fill:none;stroke:var(--ok);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .4s .6s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .thanks h2{font-size:1.5rem} .thanks p{color:var(--muted);margin-top:6px}
+  .chip{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:99px;background:var(--bg);font-weight:700;letter-spacing:.5px}
+  .track{display:flex;justify-content:space-between;margin:26px 4px 8px;position:relative}
+  .track::before{content:"";position:absolute;top:13px;left:12%;right:12%;height:2px;background:var(--line)}
+  .t{position:relative;flex:1;font-size:.78rem;color:var(--muted)}
+  .t span{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 6px;border-radius:50%;background:var(--line);position:relative}
+  .t.on{color:var(--ink)} .t.on span{background:var(--ok);color:#fff}
+  .t.now span{animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}100%{box-shadow:0 0 0 12px rgba(22,163,74,0)}}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍽️ Fresh Menu</h1>
+  <p>Pick your favourites and order in seconds.</p>
+</header>
+
+<main class="grid" id="grid"></main>
+<button class="btn ghost more" id="more">Show more</button>
+
+<div class="bar" id="bar">
+  <span><b id="barCount">0 items</b> · ৳<span id="barTotal">0</span></span>
+  <b>View cart →</b>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" aria-modal="true" role="dialog">
+  <div class="grab"></div>
+  <div class="sheet-head"><b id="sheetTitle">Your cart</b><button class="x" id="close" aria-label="Close">✕</button></div>
+
+  <div class="steps" id="steps">
+    <div class="step active"><div class="dot">1</div>Cart</div><div class="line"><i></i></div>
+    <div class="step"><div class="dot">2</div>Details</div><div class="line"><i></i></div>
+    <div class="step"><div class="dot">3</div>Confirm</div>
+  </div>
+
+  <!-- step 1 -->
+  <div class="pane show" id="p1">
+    <div id="items"></div>
+    <div class="total"><span>Total</span><span>৳<span id="t1">0</span></span></div>
+    <div class="actions"><button class="btn" id="to2">Continue</button></div>
+  </div>
+
+  <!-- step 2 -->
+  <div class="pane" id="p2">
+    <label>Full name</label><input id="name" placeholder="Your name">
+    <label>Phone</label><input id="phone" type="tel" placeholder="01XXXXXXXXX">
+    <label>Address</label><textarea id="addr" rows="2" placeholder="House, road, area"></textarea>
+    <div class="actions"><button class="btn ghost" data-back="1">Back</button><button class="btn" id="to3">Review order</button></div>
+  </div>
+
+  <!-- step 3 -->
+  <div class="pane" id="p3">
+    <div class="sum" id="sum"></div>
+    <div class="actions"><button class="btn ghost" data-back="2">Back</button><button class="btn" id="place">Place order</button></div>
+  </div>
+
+  <!-- thank you -->
+  <div class="pane" id="p4">
+    <div class="thanks">
+      <svg class="check" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 43l11 11 22-24"/></svg>
+      <h2 id="thx">Thank you!</h2>
+      <p>Your order has been placed successfully. We're getting it ready 🎉</p>
+      <div class="chip" id="oid"></div>
+      <div class="track">
+        <div class="t on now"><span>✓</span>Placed</div>
+        <div class="t" id="t2"><span>👨‍🍳</span>Preparing</div>
+        <div class="t" id="t3"><span>🛵</span>On the way</div>
+      </div>
+      <p>Estimated delivery: <b>30–40 min</b></p>
+      <div class="actions"><button class="btn" id="done">Done</button></div>
+    </div>
+  </div>
+</section>
+<canvas id="confetti"></canvas>
+
+<script>
+const $ = s => document.querySelector(s);
+const EMOJI = ['🍔','🍕','🌮','🍜','🍣','🥗','🍩','🧁','🍗','🥪','🍝','🍦','🥟','🍛','🥞','🍤'];
+const NAMES = ['Burger','Pizza','Taco','Ramen','Sushi','Salad','Donut','Cupcake','Fried Chicken','Sandwich','Pasta','Ice Cream','Dumplings','Biryani','Pancakes','Prawns'];
+const TINTS = ['#fde8e8','#fff1d6','#e3f6e8','#e4e9ff','#f3e5ff','#dff4f7'];
+const PRODUCTS = NAMES.map((n,i)=>({id:i,name:n,emoji:EMOJI[i],price:120+((i*37)%9)*30,tint:TINTS[i%TINTS.length]}));
+
+let shown = 0; const PAGE = 8;
+const cart = {}; // id -> qty
+
+/* ---------- product list + show more ---------- */
+function renderMore(){
+  const next = PRODUCTS.slice(shown, shown+PAGE);
+  next.forEach((p,i)=>{
+    const el = document.createElement('article');
+    el.className='card'; el.style.animationDelay=(i*60)+'ms';
+    el.innerHTML = `<div class="thumb" style="background:${p.tint}">${p.emoji}</div>
+      <div class="body"><h3>${p.name}</h3><span class="price">Fresh & hot</span>
+      <div class="row"><b>৳${p.price}</b><button class="btn sm" data-add="${p.id}">Add</button></div></div>`;
+    $('#grid').appendChild(el);
+  });
+  shown += next.length;
+  if(shown >= PRODUCTS.length) $('#more').style.display='none';
+}
+$('#more').onclick = renderMore;
+// auto-load more when the button scrolls into view
+new IntersectionObserver(e=>{ if(e[0].isIntersecting && shown<PRODUCTS.length && shown>0) renderMore(); },{rootMargin:'0px 0px 80px'}).observe($('#more'));
+renderMore();
+
+$('#grid').addEventListener('click', e=>{
+  const id = e.target.dataset.add; if(id===undefined) return;
+  cart[id] = (cart[id]||0)+1; e.target.textContent='Added ✓';
+  setTimeout(()=>e.target.textContent='Add',900); updateCart();
+});
+
+/* ---------- cart ---------- */
+const count = () => Object.values(cart).reduce((a,b)=>a+b,0);
+const total = () => Object.entries(cart).reduce((s,[id,q])=>s+PRODUCTS[id].price*q,0);
+
+function updateCart(){
+  $('#barCount').textContent = count()+(count()===1?' item':' items');
+  $('#barTotal').textContent = total(); $('#t1').textContent = total();
+  $('#bar').classList.toggle('show', count()>0 && !$('#sheet').classList.contains('show'));
+  const ids = Object.keys(cart);
+  $('#items').innerHTML = ids.length ? ids.map(id=>{
+    const p=PRODUCTS[id]; return `<div class="item"><div class="em">${p.emoji}</div>
+      <div class="info"><b>${p.name}</b><br><small>৳${p.price}</small></div>
+      <div class="qty"><button data-d="-1" data-id="${id}">−</button><b>${cart[id]}</b><button data-d="1" data-id="${id}">+</button></div></div>`;
+  }).join('') : '<div class="empty">Your cart is empty 🛒</div>';
+  $('#to2').disabled = !ids.length;
+}
+$('#items').addEventListener('click', e=>{
+  const id=e.target.dataset.id; if(id===undefined) return;
+  cart[id]+=+e.target.dataset.d; if(cart[id]<=0) delete cart[id]; updateCart();
+});
+
+/* ---------- sheet + steps ---------- */
+function openSheet(){ $('#scrim').classList.add('show'); $('#sheet').classList.add('show'); $('#bar').classList.remove('show'); }
+function closeSheet(){ $('#scrim').classList.remove('show'); $('#sheet').classList.remove('show'); updateCart(); }
+$('#bar').onclick = openSheet; $('#close').onclick = closeSheet; $('#scrim').onclick = closeSheet;
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+function goStep(n){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('show'));
+  $('#p'+n).classList.add('show');
+  const steps=[...document.querySelectorAll('.step')], lines=[...document.querySelectorAll('.line')];
+  $('#steps').style.display = n===4 ? 'none':'flex';
+  $('#sheetTitle').textContent = ['','Your cart','Delivery details','Confirm order','Order placed'][n];
+  steps.forEach((s,i)=>{ s.classList.toggle('active',i===n-1); s.classList.toggle('done',i<n-1);
+    s.querySelector('.dot').textContent = i<n-1 ? '✓' : i+1; });
+  lines.forEach((l,i)=>l.classList.toggle('done',i<n-1));
+}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>goStep(+b.dataset.back));
+$('#to2').onclick = ()=>goStep(2);
+
+$('#to3').onclick = ()=>{
+  let ok=true;
+  [['name',v=>v.trim().length>1],['phone',v=>/^[0-9+\-\s]{8,15}$/.test(v)],['addr',v=>v.trim().length>4]].forEach(([id,f])=>{
+    const el=$('#'+id), good=f(el.value); el.classList.toggle('err',!good); ok=ok&&good; });
+  if(!ok) return;
+  $('#sum').innerHTML = Object.entries(cart).map(([id,q])=>`<p><span>${PRODUCTS[id].emoji} ${PRODUCTS[id].name} × ${q}</span><b>৳${PRODUCTS[id].price*q}</b></p>`).join('')
+    + `<p><span>Delivery</span><b>৳40</b></p><p><span>Deliver to</span><b>${$('#name').value}</b></p>`
+    + `<div class="total"><span>Total</span><span>৳${total()+40}</span></div>`;
+  goStep(3);
+};
+
+/* ---------- place order + thank you ---------- */
+$('#place').onclick = ()=>{
+  $('#thx').textContent = `Thank you, ${$('#name').value.trim().split(' ')[0]}! 💜`;
+  $('#oid').textContent = 'Order #' + Math.floor(10000+Math.random()*89999);
+  Object.keys(cart).forEach(k=>delete cart[k]); updateCart();
+  goStep(4); confetti();
+  setTimeout(()=>$('#t2').classList.add('on','now'),2500);
+  setTimeout(()=>{ $('#t3').classList.add('on','now'); $('#t2').classList.remove('now'); },6000);
+};
+$('#done').onclick = ()=>{ closeSheet(); setTimeout(()=>{ goStep(1); $('#t2').className='t'; $('#t3').className='t'; },400); };
+
+/* ---------- confetti ---------- */
+function confetti(){
+  const c=$('#confetti'), x=c.getContext('2d'); c.width=innerWidth; c.height=innerHeight;
+  const cols=['#5b5bf0','#8b5cf6','#16a34a','#f59e0b','#ef4444','#06b6d4'];
+  const ps=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.55,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,
+    s:Math.random()*7+4,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.random()*cols.length|0]}));
+  let f=0;(function tick(){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore();});
+    if(++f<170) requestAnimationFrame(tick); else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+updateCart();
+</script>
+</body>
+</html>
